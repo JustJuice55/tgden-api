@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tgden-tools"
+version = "1.1.0"
+description = "Find public Telegram groups, channels and bots, read public channel posts, and see what people ask for in Telegram chats. No Telegram account or API key."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "TGDen" }]
+keywords = ["telegram", "telegram-search", "telegram-groups", "telegram-channels", "ai-agents", "agent-skill", "mcp"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Environment :: Console",
+  "Topic :: Internet",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://tgden.com"
+Source = "https://github.com/JustJuice55/tgden-api"
+"API docs" = "https://tgden.com/en/api-docs"
+
+[project.scripts]
+tgden = "tgden_tools.__main__:main"
+
+[tool.setuptools]
+packages = ["tgden_tools"]

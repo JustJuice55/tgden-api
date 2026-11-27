@@ -3,6 +3,8 @@ name: Free tools offline checks
 on:
   push:
     paths:
+      - 'skills/**'
+      - 'pyproject.toml'
       - 'tgden_tools/**'
       - 'tests/**'
       - 'scripts/**'
@@ -10,6 +12,8 @@ on:
       - '.github/workflows/run-tool.yml'
   pull_request:
     paths:
+      - 'skills/**'
+      - 'pyproject.toml'
       - 'tgden_tools/**'
       - 'tests/**'
       - 'scripts/**'
@@ -36,3 +40,9 @@ jobs:
         run: python3 scripts/build_zipapp.py
       - name: Smoke test standalone CLI
         run: python3 dist/tgden-tools.pyz --help
+      - name: Install as a package and smoke test the tgden command
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet .
+          /tmp/venv/bin/tgden --version
+          /tmp/venv/bin/tgden --help

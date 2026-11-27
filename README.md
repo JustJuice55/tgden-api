@@ -4,6 +4,25 @@ Run Telegram tools locally or in a public GitHub Actions workflow. Export JSON a
 
 [Download one Python file](https://github.com/JustJuice55/tgden-api/releases/download/tools-v1.0.1/tgden-tools.pyz) · [Run on GitHub](https://github.com/JustJuice55/tgden-api/actions/workflows/run-tool.yml) · [Free tools guide](FREE-TOOLS.md) · [По-русски](FREE-TOOLS.ru.md) · [API & MCP](#public-catalog-api-and-hosted-mcp)
 
+## For AI agents: one skill, no key
+
+Give Claude Code, Codex, Cursor or any agent that reads skills real Telegram search:
+
+```bash
+npx skills add JustJuice55/tgden-api
+```
+
+The `telegram-search` skill teaches the agent three paths, from lightest to heaviest: a plain
+HTTPS GET to the free catalog and demand index, the `tgden` command with `--json` output, and the
+hosted MCP server. [Read the skill](skills/telegram-search/SKILL.md).
+
+The command on its own (Python 3.10+, no dependencies):
+
+```bash
+pip install "git+https://github.com/JustJuice55/tgden-api"
+tgden groups --query "dubai rent" --limit 5 --json
+```
+
 ## Free tools
 
 | Tool | What you get | Source |

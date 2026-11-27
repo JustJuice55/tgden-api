@@ -8,3 +8,5 @@ output/
 dist/
 ROOT_NOTES.md
 IMPLEMENTATION_REPORT.md
+build/
+*.egg-info/

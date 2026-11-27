@@ -6,7 +6,7 @@ import urllib.parse
 import urllib.request
 
 MAX_BYTES = 2 * 1024 * 1024
-USER_AGENT = "TGDen-Free-Tools/1.0 (+https://github.com/JustJuice55/tgden-api)"
+USER_AGENT = "TGDen-Free-Tools/1.1 (+https://github.com/JustJuice55/tgden-api)"
 
 
 class SourceError(RuntimeError):

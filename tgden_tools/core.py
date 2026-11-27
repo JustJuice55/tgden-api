@@ -9,7 +9,12 @@ TOOLS = ("groups", "channels", "bots", "lookup", "classifieds", "buyer-preview",
 _USERNAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{2,31}\Z", re.ASCII)
 _COUNTRY = re.compile(r"[a-z]{2}\Z", re.ASCII)
 _CATEGORY = re.compile(r"[a-z0-9][a-z0-9-]{0,63}\Z", re.ASCII)
-_TRACKING = "utm_source=github&utm_medium=free_tools&utm_campaign=telegram_tools"
+# Who opened the card: a person who ran the free tool for files, or an agent that answered someone
+# through the skill (`--json`). Separate sources keep the agent path visible in the site's traffic.
+_TRACKING_BY_VIA = {
+    "files": "utm_source=github&utm_medium=free_tools&utm_campaign=telegram_tools",
+    "agent": "utm_source=agent_skill&utm_medium=cli&utm_campaign=telegram_search",
+}
 
 
 def normalize_username(value):
@@ -96,7 +101,7 @@ def _exchange_listing(row):
     return any(part.strip().lower() == "exchange" for part in snippet.split("·"))
 
 
-def _catalog_row(row, expected=None):
+def _catalog_row(row, expected=None, tracking=_TRACKING_BY_VIA["files"]):
     username = _public_handle(row)
     kind = row.get("entity_type")
     if username is None or kind not in {"chat", "channel", "bot"} or (expected and kind != expected):
@@ -114,9 +119,9 @@ def _catalog_row(row, expected=None):
         item["categories"] = [c for c in row["categories"] if isinstance(c, str)]
     item["telegram_url"] = "https://t.me/" + username
     if kind == "bot":
-        item["catalog_url"] = "https://tgden.com/en/bots?%s&%s" % (urlencode({"q": username}), _TRACKING)
+        item["catalog_url"] = "https://tgden.com/en/bots?%s&%s" % (urlencode({"q": username}), tracking)
     else:
-        item["catalog_url"] = "https://tgden.com/en/%s/%s?%s" % (kind, username, _TRACKING)
+        item["catalog_url"] = "https://tgden.com/en/%s/%s?%s" % (kind, username, tracking)
     return item
 
 
@@ -149,10 +154,13 @@ def _call(fetcher, url):
         raise SourceError("Public source request failed (%s); no successful result was produced" % type(exc).__name__) from exc
 
 
-def run_tool(tool, *, query='', username='', country='', category='', limit=10, days=7, fetch_json=None, fetch_text=None):
+def run_tool(tool, *, query='', username='', country='', category='', limit=10, days=7, fetch_json=None, fetch_text=None, via='files'):
     """Run one bounded read. Injected fetchers accept a URL only, for offline use."""
     if tool not in TOOLS:
         raise ValueError("Unknown tool; choose: " + ", ".join(TOOLS))
+    if via not in _TRACKING_BY_VIA:
+        raise ValueError("via must be one of: " + ", ".join(_TRACKING_BY_VIA))
+    tracking = _TRACKING_BY_VIA[via]
     query = _text(query, "query")
     username = _text(username, "username", 1000)
     country = _text(country, "country", 2).lower()
@@ -195,7 +203,7 @@ def run_tool(tool, *, query='', username='', country='', category='', limit=10, 
     if tool in {"groups", "channels", "bots"}:
         kind = {"groups": "chat", "channels": "channel", "bots": "bot"}[tool]
         data = api("search", {"q": query, "type": kind, "limit": limit})
-        result["items"] = [item for row in _catalog_rows(data)[:limit] if (item := _catalog_row(row, kind)) is not None]
+        result["items"] = [item for row in _catalog_rows(data)[:limit] if (item := _catalog_row(row, kind, tracking)) is not None]
         result["source"] = "TGDen public catalog keyword search"
         result["scope"] = "Catalog metadata; matches and verified flags do not prove live availability or safety."
     elif tool == "lookup":
@@ -208,7 +216,7 @@ def run_tool(tool, *, query='', username='', country='', category='', limit=10, 
             raise ValueError("lookup limit must be at least the number of unique usernames")
         for name in names:
             data = api("search", {"q": name, "type": "all", "limit": 50})
-            matches = [item for row in _catalog_rows(data)[:50] if (item := _catalog_row(row)) is not None and item["username"] == name]
+            matches = [item for row in _catalog_rows(data)[:50] if (item := _catalog_row(row, None, tracking)) is not None and item["username"] == name]
             if matches:
                 item = matches[0]
                 item["lookup_status"] = "catalog_match"
@@ -227,7 +235,7 @@ def run_tool(tool, *, query='', username='', country='', category='', limit=10, 
             listing_id = row.get("id")
             if isinstance(listing_id, (str, int)) and not isinstance(listing_id, bool) and re.fullmatch(r"[A-Za-z0-9_-]{1,100}", str(listing_id)):
                 item["id"] = listing_id
-                item["market_url"] = "https://tgden.com/en/market/%s?%s" % (listing_id, _TRACKING)
+                item["market_url"] = "https://tgden.com/en/market/%s?%s" % (listing_id, tracking)
             if isinstance(row.get("price_amount"), (str, int, float)) and not isinstance(row.get("price_amount"), bool):
                 item["price_amount"] = row["price_amount"]
             if isinstance(row.get("suspicious"), bool):
