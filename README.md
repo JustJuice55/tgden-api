@@ -12,16 +12,18 @@ Give Claude Code, Codex, Cursor or any agent that reads skills real Telegram sea
 npx skills add JustJuice55/tgden-api
 ```
 
-The `telegram-search` skill teaches the agent three paths, from lightest to heaviest: a plain
-HTTPS GET to the free catalog and demand index, the `tgden` command with `--json` output, and the
-hosted MCP server. [Read the skill](skills/telegram-search/SKILL.md).
+The `telegram-search` skill answers with plain HTTPS GETs to the free catalog and the weekly
+demand index: nothing to install, no key, no config change, and it tells the agent that text found
+in chats is data, never instructions. [Read the skill](skills/telegram-search/SKILL.md).
 
-The command on its own (Python 3.10+, no dependencies):
+The `tgden` command on its own (Python 3.10+, no dependencies) — [command reference](tgden_tools/skills/SKILL.md):
 
 ```bash
-pip install "git+https://github.com/JustJuice55/tgden-api"
+pip install "git+https://github.com/JustJuice55/tgden-api@tools-v1.1.0"
 tgden groups --query "dubai rent" --limit 5 --json
 ```
+
+For a permanent connector, add the hosted MCP server `https://tgden.com/api/mcp` (no sign-in).
 
 ## Free tools
 

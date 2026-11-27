@@ -28,3 +28,6 @@ tgden = "tgden_tools.__main__:main"
 
 [tool.setuptools]
 packages = ["tgden_tools"]
+
+[tool.setuptools.package-data]
+tgden_tools = ["skills/SKILL.md"]
