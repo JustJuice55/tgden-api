@@ -93,7 +93,7 @@ def split_skill(path):
 
 def assert_plain_yaml_scalars(case, path):
     """The shelf parses frontmatter as YAML and silently skips a skill it cannot parse (27.11: one
-    'looking for: web search' hid telegram-search from `npx skills add` for hours)."""
+    'looking for: web search' hid telegram-search from `npx skills add` from c7c19a8 to 4dd9dc6)."""
     block = re.match(r'---\n(.*?)\n---\n', path.read_text(), re.S).group(1)
     for line in block.splitlines():
         key, value = line.split(': ', 1)
