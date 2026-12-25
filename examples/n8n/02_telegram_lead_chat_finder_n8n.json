@@ -1,0 +1,111 @@
+{
+  "name": "Telegram Chat & Channel Finder (TGDen Free API)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b1b2c3d4-0002-4000-8000-000000000001",
+      "name": "When clicking Execute",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://tgden.com/api/catalog",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "python"
+            },
+            {
+              "name": "type",
+              "value": "chat"
+            },
+            {
+              "name": "limit",
+              "value": "20"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "n8n-tgden-finder/1.0"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Search TGDen Catalog",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json;\nconst items = Array.isArray(payload.items) ? payload.items : [];\n\nreturn items.map((item) => {\n  const kind = item.entity_type || 'chat';\n  const handle = item.username || '';\n  const urlPath = kind === 'channel' ? 'channel' : kind === 'bot' ? 'bot' : 'chat';\n  return {\n    json: {\n      entity_type: kind,\n      title: item.title || '',\n      username: handle,\n      members_count: item.members_count ?? item.subscribers_count ?? 0,\n      categories: Array.isArray(item.categories) ? item.categories.join(', ') : '',\n      tg_url: handle ? `https://t.me/${handle}` : '',\n      tgden_url: handle ? `https://tgden.com/en/${urlPath}/${handle}` : '',\n      summary: (item.description_ai_summary || item.description || '').slice(0, 220),\n    },\n  };\n});"
+      },
+      "id": "b1b2c3d4-0002-4000-8000-000000000003",
+      "name": "Normalize Catalog Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "content": "## TGDen Free Telegram Search\nNo API key and no personal Telegram account needed.\n\n- Change `q` and `type` (`chat`, `channel`, `bot`, or `all`) in **Search TGDen Catalog**.\n- Connect **Normalize Catalog Rows** to Google Sheets, Airtable, or Slack.\n- Live buyer leads: https://tgden.com/en/leads\n- Hosted MCP server: `https://tgden.com/api/mcp`",
+        "height": 220,
+        "width": 360
+      },
+      "id": "b1b2c3d4-0002-4000-8000-000000000004",
+      "name": "Setup Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [220, 60]
+    }
+  ],
+  "connections": {
+    "When clicking Execute": {
+      "main": [
+        [
+          {
+            "node": "Search TGDen Catalog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search TGDen Catalog": {
+      "main": [
+        [
+          {
+            "node": "Normalize Catalog Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "description": "Search 2.68M+ Telegram channels, 757k+ public chats, and 228k+ bots using TGDen's free keyless API. Export clean rows to Google Sheets, Airtable, or Slack."
+  }
+}

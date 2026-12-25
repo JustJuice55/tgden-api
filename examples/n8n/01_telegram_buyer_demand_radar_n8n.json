@@ -1,0 +1,135 @@
+{
+  "name": "Telegram Buyer Demand Radar (TGDen — No Personal TG Account)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Daily 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://tgden.com/demand-index.json",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "n8n-tgden-demand-radar/1.0"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000002",
+      "name": "Fetch TGDen Demand Index",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Configure your target market here (leave empty string '' for all)\nconst targetNiche = '';    // e.g. 'real-estate', 'services', 'auto', 'jobs'\nconst targetCountry = '';  // e.g. 'ae', 'ru', 'us', 'tr', 'kz'\nconst topN = 10;\n\nconst payload = $input.first().json;\nconst items = Array.isArray(payload.items) ? payload.items : [];\n\nconst filtered = items\n  .filter((row) => row.country !== 'ge')\n  .filter((row) => !targetNiche || String(row.niche).toLowerCase() === targetNiche.toLowerCase())\n  .filter((row) => !targetCountry || String(row.country).toLowerCase() === targetCountry.toLowerCase())\n  .sort((a, b) => (b.requests7d || 0) - (a.requests7d || 0))\n  .slice(0, topN);\n\nconst lines = filtered.map((row, idx) => {\n  const chats = (row.topChats || []).slice(0, 3).map((c) => `@${c.username}`).join(', ');\n  const chg = row.changePct !== null && row.changePct !== undefined ? ` (${row.changePct > 0 ? '+' : ''}${row.changePct}% WoW)` : '';\n  const url = `https://tgden.com/en/intent/${row.niche}/${row.country}`;\n  return `${idx + 1}. ${row.niche} / ${String(row.country).toUpperCase()} — ${row.requests7d} requests/7d${chg} across ${row.chats} chats${chats ? ` | Top: ${chats}` : ''}\\n   ${url}`;\n});\n\nconst message = [\n  `Telegram Demand Radar (${payload.computedAt || 'live'})`,\n  `Showing top ${filtered.length} markets from 757k+ public chats:`,\n  '',\n  ...lines,\n  '',\n  'Get real-time buyer alerts (no personal TG account needed): https://tgden.com/en/leads',\n].join('\\n');\n\nreturn [{ json: { computedAt: payload.computedAt, totalMarkets: filtered.length, message, markets: filtered } }];"
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000003",
+      "name": "Filter & Format Markets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-msg",
+              "name": "alert_text",
+              "value": "={{ $json.message }}",
+              "type": "string"
+            },
+            {
+              "id": "out-cnt",
+              "name": "total_markets",
+              "value": "={{ $json.totalMarkets }}",
+              "type": "number"
+            },
+            {
+              "id": "out-ts",
+              "name": "computed_at",
+              "value": "={{ $json.computedAt }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000004",
+      "name": "Ready for Telegram / Slack / Sheets",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [980, 300]
+    }
+  ],
+  "connections": {
+    "Daily 09:00": {
+      "main": [
+        [
+          {
+            "node": "Fetch TGDen Demand Index",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch TGDen Demand Index": {
+      "main": [
+        [
+          {
+            "node": "Filter & Format Markets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter & Format Markets": {
+      "main": [
+        [
+          {
+            "node": "Ready for Telegram / Slack / Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "description": "Pull weekly Telegram buyer-demand data from TGDen's free CC BY 4.0 feed (no API key or personal Telegram account required) and format alerts for Slack, Telegram, or Google Sheets."
+  }
+}

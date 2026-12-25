@@ -53,12 +53,15 @@ These are free public-data tools with explicit limits. Catalog search is keyword
 
 ## Public catalog API and hosted MCP
 
-**A live index of what exists *on* Telegram: 1.8M+ channels, 448k+ group chats, 228k+ bots,
-plus live marketplace listings and the weekly demand index.** No Telegram account. No API key. No install. CORS enabled — it runs
+**A live index of what exists *on* Telegram: 2.68M+ active channels, 757k+ group chats, 228k+ bots (21k+ categorized),
+plus live marketplace listings and 234k+ weekly buyer requests.** No Telegram account. No API key. No install. CORS enabled — it runs
 from a browser tab as happily as from a server.
 
 - **MCP endpoint** — `https://tgden.com/api/mcp`
 - **REST API** — `https://tgden.com/api/catalog`
+- **Live buyer leads (no personal TG account required)** — [tgden.com/en/leads](https://tgden.com/en/leads)
+- **Weekly Demand Index (CC BY 4.0)** — [tgden.com/en/trends/week](https://tgden.com/en/trends/week) · JSON: `https://tgden.com/demand-index.json`
+- **n8n automation templates** — [examples/n8n/](examples/n8n/) (demand radar + chat/channel finder)
 - **Human UI** — [tgden.com](https://tgden.com) · **Docs** — [tgden.com/en/api-docs](https://tgden.com/en/api-docs)
 
 ---
