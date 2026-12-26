@@ -201,7 +201,7 @@ const r = await fetch("https://tgden.com/api/catalog?q=crypto&type=channel&limit
 console.table((await r.json()).items);
 ```
 
-Rate limit is shared and fair-use (~200 requests / 10s per IP). No key, no signup, no CORS
+Fair use: about 60 requests a minute and 600 an hour per address; past that the answer is 429 with `Retry-After`. Put your program's name in `User-Agent`. No key, no signup, no CORS
 proxy, no `Access-Control-Allow-Credentials` — nothing of yours is ever sent.
 
 ### `GET /api/suggest` — instant autocomplete
@@ -235,7 +235,8 @@ Runnable examples: [shell](examples/search.sh) · [Python](examples/search.py) �
 
 | Surface | Limit |
 | ------- | ----- |
-| REST (`/api/catalog`, `/api/suggest`) | ~200 requests / 10s per IP, shared fair-use |
+| REST (`/api/catalog`) | about 60 requests a minute, 600 an hour per address; then 429 with `Retry-After` |
+| REST (`/api/suggest`) | shared fair use, keep it to typing speed |
 | MCP (`/api/mcp`) | 240 calls / hour per IP |
 | Auth | none — no key, no signup, no email |
 | Cost | free |
