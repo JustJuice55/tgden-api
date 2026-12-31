@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import re
 from urllib.parse import urlencode, urlsplit
 from .channel_html import parse_channel_page
-from .network import PublicClient, SourceError
+from .network import MCP_URL, PublicClient, SourceError
 
 TOOLS = ("groups", "channels", "bots", "lookup", "classifieds", "buyer-preview", "post-search", "channel-posts")
 _USERNAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{2,31}\Z", re.ASCII)
@@ -145,17 +145,17 @@ def _preview_link(row, username):
     return None
 
 
-def _call(fetcher, url):
+def _call(fetcher, *args):
     try:
-        return fetcher(url)
+        return fetcher(*args)
     except SourceError:
         raise
     except Exception as exc:
         raise SourceError("Public source request failed (%s); no successful result was produced" % type(exc).__name__) from exc
 
 
-def run_tool(tool, *, query='', username='', country='', category='', limit=10, days=7, fetch_json=None, fetch_text=None, via='files'):
-    """Run one bounded read. Injected fetchers accept a URL only, for offline use."""
+def run_tool(tool, *, query='', username='', country='', category='', limit=10, days=7, fetch_json=None, fetch_text=None, fetch_mcp=None, via='files'):
+    """Run one bounded read. Injected fetchers accept a URL (fetch_json, fetch_text) or a tool name and arguments (fetch_mcp), for offline use."""
     if tool not in TOOLS:
         raise ValueError("Unknown tool; choose: " + ", ".join(TOOLS))
     if via not in _TRACKING_BY_VIA:
@@ -166,14 +166,18 @@ def run_tool(tool, *, query='', username='', country='', category='', limit=10, 
     country = _text(country, "country", 2).lower()
     category = _text(category, "category", 64).lower()
     _integer(days, "days", 30)
-    maximum = 10 if tool in {"lookup", "buyer-preview"} else 20 if tool == "channel-posts" else 50
+    maximum = 20 if tool == "channel-posts" else 10
     _integer(limit, "limit", maximum)
     if country and not _COUNTRY.fullmatch(country):
         raise ValueError("country must be a two-letter code, for example vn or th")
     if category and not _CATEGORY.fullmatch(category):
         raise ValueError("category must be a public category slug, for example real-estate")
-    if tool not in {"classifieds", "buyer-preview"} and (country or category):
-        raise ValueError("country/category filters are supported only by classifieds and buyer-preview")
+    if tool == "classifieds" and category:
+        raise ValueError("classifieds does not accept category: the public listings endpoint no longer filters by it; use country, or buyer-preview --category")
+    if tool not in {"classifieds", "buyer-preview"} and country:
+        raise ValueError("country filter is supported only by classifieds and buyer-preview")
+    if tool != "buyer-preview" and category:
+        raise ValueError("category filter is supported only by buyer-preview")
     if tool not in {"lookup", "channel-posts"} and username:
         raise ValueError("username is supported only by lookup and channel-posts")
     if tool in {"lookup", "channel-posts"} and query:
@@ -190,6 +194,7 @@ def run_tool(tool, *, query='', username='', country='', category='', limit=10, 
     client = PublicClient()
     get_json = fetch_json if fetch_json is not None else client.fetch_json
     get_text = fetch_text if fetch_text is not None else client.fetch_text
+    get_mcp = fetch_mcp if fetch_mcp is not None else client.call_mcp
     result = {"tool": tool, "items": [], "count": 0,
               "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
               "limits": {"max_items": maximum, "requested_items": limit, "max_requests": 10 if tool == "lookup" else 1,
@@ -200,11 +205,17 @@ def run_tool(tool, *, query='', username='', country='', category='', limit=10, 
         result["source_url"] = url
         return _call(get_json, url)
 
+    def mcp(name, arguments):
+        result["source_url"] = MCP_URL
+        result["source_call"] = {"name": name, "arguments": arguments}
+        result["limits"]["public_rate_limit"] = "240 MCP calls/hour/IP"
+        return _call(get_mcp, name, arguments)
+
     if tool in {"groups", "channels", "bots"}:
         kind = {"groups": "chat", "channels": "channel", "bots": "bot"}[tool]
-        data = api("search", {"q": query, "type": kind, "limit": limit})
+        data = mcp("search_telegram", {"query": query, "type": kind, "limit": limit})
         result["items"] = [item for row in _catalog_rows(data)[:limit] if (item := _catalog_row(row, kind, tracking)) is not None]
-        result["source"] = "TGDen public catalog keyword search"
+        result["source"] = "TGDen public catalog keyword search (MCP search_telegram)"
         result["scope"] = "Catalog metadata; matches and verified flags do not prove live availability or safety."
     elif tool == "lookup":
         if not username:
@@ -215,8 +226,8 @@ def run_tool(tool, *, query='', username='', country='', category='', limit=10, 
         if len(names) > limit:
             raise ValueError("lookup limit must be at least the number of unique usernames")
         for name in names:
-            data = api("search", {"q": name, "type": "all", "limit": 50})
-            matches = [item for row in _catalog_rows(data)[:50] if (item := _catalog_row(row, None, tracking)) is not None and item["username"] == name]
+            data = mcp("search_telegram", {"query": name, "type": "all", "limit": 10})
+            matches = [item for row in _catalog_rows(data)[:10] if (item := _catalog_row(row, None, tracking)) is not None and item["username"] == name]
             if matches:
                 item = matches[0]
                 item["lookup_status"] = "catalog_match"
@@ -224,12 +235,14 @@ def run_tool(tool, *, query='', username='', country='', category='', limit=10, 
                 item = {"username": name, "lookup_status": "not_found", "telegram_url": "https://t.me/" + name}
             result["items"].append(item)
         result.pop("source_url", None)
-        result["source"] = "TGDen public catalog exact-handle lookup"
-        result["scope"] = "not_found means absent from this successful catalog search, not a claim about Telegram account availability."
+        result.pop("source_call", None)
+        result["source"] = "TGDen public catalog exact-handle lookup (MCP search_telegram)"
+        result["scope"] = "not_found means absent from the top ten rows of a successful catalog search, not a claim about Telegram account availability."
     elif tool == "classifieds":
-        params = {"limit": limit}
-        params.update({k: v for k, v in (("country", country), ("category", category)) if v})
-        data = api("market/listings", params)
+        arguments = {"limit": limit}
+        if country:
+            arguments["country"] = country
+        data = mcp("market_listings", arguments)
         for row in _rows(data, "items")[:limit]:
             item = _copy_text(row, ("country", "type", "direction", "category", "title", "price_currency", "location", "lang", "status", "posted_at", "created_at"))
             listing_id = row.get("id")
@@ -245,8 +258,8 @@ def run_tool(tool, *, query='', username='', country='', category='', limit=10, 
             if link:
                 item["source_message_url"] = link
             result["items"].append(item)
-        result["source"] = "TGDen public marketplace listings"
-        result["scope"] = "One public listings page; prices are source listing values, not estimates or comparable medians."
+        result["source"] = "TGDen public marketplace listings (MCP market_listings)"
+        result["scope"] = "One public listings page of at most ten rows; prices are source listing values, not estimates or comparable medians."
     elif tool == "buyer-preview":
         params = {"days": days, "limit": limit}
         params.update({k: v for k, v in (("q", query), ("country", country), ("category", category)) if v})
@@ -272,12 +285,11 @@ def run_tool(tool, *, query='', username='', country='', category='', limit=10, 
         result["source"] = "TGDen public masked buyer-intent preview"
         result["scope"] = "Limited masked preview; no author/contact identities or paid semantic/group-demand parity."
     elif tool == "post-search":
-        # The channel-post corpus was retired (20.06): kind=channel answers zero for every
-        # query. What the index holds are the listings published on TGDen's own storefronts,
-        # so kind=chat is the honest request surface. Filter the whole padded batch
-        # before cutting to the requested limit: exchange offers and handle-less
-        # storefront rows must not consume the user's limit.
-        data = api("posts/search", {"q": query, "kind": "chat", "limit": min(50, limit * 3)})
+        # The channel-post corpus was retired (20.06), so search_posts searches the listings
+        # published on TGDen's own storefronts. Filter the whole padded batch before cutting
+        # to the requested limit: exchange offers and handle-less storefront rows must not
+        # consume the user's limit.
+        data = mcp("search_posts", {"query": query, "limit": min(10, limit * 3)})
         matches = []
         for row in _rows(data, "items"):
             handle = _public_handle(row, "channel_username")
@@ -297,7 +309,7 @@ def run_tool(tool, *, query='', username='', country='', category='', limit=10, 
                 item["views"] = row["views"]
             matches.append(item)
         result["items"] = matches[:limit]
-        result["source"] = "TGDen public storefront listing search"
+        result["source"] = "TGDen public storefront listing search (MCP search_posts)"
         result["scope"] = "Listings published on TGDen's public Telegram storefronts; not a search of channel posts and not all of Telegram."
     else:
         handle = normalize_username(username)

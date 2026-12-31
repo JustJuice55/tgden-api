@@ -6,7 +6,8 @@ import urllib.parse
 import urllib.request
 
 MAX_BYTES = 2 * 1024 * 1024
-USER_AGENT = "TGDen-Free-Tools/1.1 (+https://github.com/JustJuice55/tgden-api)"
+MCP_URL = "https://tgden.com/api/mcp"
+USER_AGENT = "TGDen-Free-Tools/1.2 (+https://github.com/JustJuice55/tgden-api)"
 
 
 class SourceError(RuntimeError):
@@ -45,18 +46,20 @@ class PublicClient:
         self.started = time.monotonic()
         self.calls = 0
 
-    def read(self, url, host):
+    def read(self, url, host, data=None, headers=None):
         validate_source_url(url, host)
         remaining = 60 - (time.monotonic() - self.started)
         if self.calls >= 10 or remaining <= 0:
             raise SourceError("Free tool request/time budget exceeded")
         self.calls += 1
         opener = urllib.request.build_opener(PublicRedirectHandler(host))
-        request = urllib.request.Request(url, headers={
+        request_headers = {
             "User-Agent": USER_AGENT,
             "Accept": "application/json" if host == "tgden.com" else "text/html",
             "Accept-Encoding": "identity",
-        })
+        }
+        request_headers.update(headers or {})
+        request = urllib.request.Request(url, data=data, headers=request_headers)
         try:
             with opener.open(request, timeout=min(15, remaining)) as response:
                 validate_source_url(response.geturl(), host)
@@ -95,3 +98,46 @@ class PublicClient:
 
     def fetch_text(self, url):
         return self.read(url, "t.me").decode("utf-8", errors="replace")
+
+    def call_mcp(self, name, arguments):
+        """One MCP tools/call over plain JSON POST. Returns the tool's structured result (a dict)."""
+        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                           "params": {"name": name, "arguments": arguments}}).encode("utf-8")
+        raw = self.read(MCP_URL, "tgden.com", data=body, headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+        })
+        try:
+            message = json.loads(raw.decode("utf-8"))
+        except (UnicodeError, json.JSONDecodeError) as exc:
+            raise SourceError("Public MCP endpoint did not return valid JSON") from exc
+        if not isinstance(message, dict):
+            raise SourceError("Public MCP endpoint returned an unexpected message")
+        if "error" in message:
+            raise SourceError("Public MCP endpoint returned a protocol error; no result was produced")
+        result = message.get("result")
+        if not isinstance(result, dict):
+            raise SourceError("Public MCP endpoint returned no result")
+        if result.get("isError") is True:
+            raise SourceError("Public MCP tool failed: %s" % _tool_error_text(result))
+        structured = result.get("structuredContent")
+        if isinstance(structured, dict):
+            return structured
+        content = result.get("content")
+        if not isinstance(content, list) or not content or not isinstance(content[0], dict) or not isinstance(content[0].get("text"), str):
+            raise SourceError("Public MCP endpoint returned no structured content")
+        try:
+            structured = json.loads(content[0]["text"])
+        except json.JSONDecodeError as exc:
+            raise SourceError("Public MCP endpoint returned content that is not JSON") from exc
+        if not isinstance(structured, dict):
+            raise SourceError("Public MCP endpoint returned content that is not an object")
+        return structured
+
+
+def _tool_error_text(result):
+    content = result.get("content")
+    if isinstance(content, list) and content and isinstance(content[0], dict) and isinstance(content[0].get("text"), str):
+        text = "".join(c for c in content[0]["text"] if c.isprintable())
+        return text[:200] or "no message"
+    return "no message"

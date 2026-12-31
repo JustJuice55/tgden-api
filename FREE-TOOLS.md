@@ -10,7 +10,7 @@ cd tgden-api
 python3 -m tgden_tools --help
 ```
 
-There are no third-party Python dependencies and no account or key setup. [Download `tgden-tools.pyz`](https://github.com/JustJuice55/tgden-api/releases/download/tools-v1.0.1/tgden-tools.pyz) from the release, which runs with Python 3.10+ without cloning the repository:
+There are no third-party Python dependencies and no account or key setup. [Download `tgden-tools.pyz`](https://github.com/JustJuice55/tgden-api/releases/download/tools-v1.2.0/tgden-tools.pyz) from the release, which runs with Python 3.10+ without cloning the repository:
 
 ```bash
 python3 tgden-tools.pyz groups --query python --limit 10 --output output
@@ -20,7 +20,7 @@ python3 tgden-tools.pyz groups --query python --limit 10 --output output
 
 ```bash
 # Search public groups, channels and bots.
-python3 -m tgden_tools groups --query "python" --limit 20 --output groups
+python3 -m tgden_tools groups --query "python" --limit 10 --output groups
 python3 -m tgden_tools channels --query "artificial intelligence" --limit 10 --output channels
 python3 -m tgden_tools bots --query "moderation" --limit 10 --output bots
 
@@ -74,14 +74,16 @@ Inputs, logs and artifacts in a public workflow can be visible to other people. 
 
 | Tool | Request surface | Run limit |
 | --- | --- | --- |
-| groups / channels / bots | Public catalog keyword search | Up to 50 requested matches |
-| lookup | Exact-handle public catalog searches | Up to 10 usernames |
-| classifieds | Public marketplace listings | Up to 50 requested rows |
+| groups / channels / bots | Public catalog keyword search, through MCP | Up to 10 requested matches |
+| lookup | Exact-handle public catalog searches, through MCP | Up to 10 usernames |
+| classifieds | Public marketplace listings, through MCP | Up to 10 requested rows |
 | buyer-preview | Public masked demand preview | Up to 10 rows; source rate limit applies |
-| post-search | Public TGDen storefront listing ads | Up to 50 requested matches |
+| post-search | Public TGDen storefront listing search, through MCP | Up to 10 requested matches |
 | channel-posts | One public Telegram preview page | Only the posts present in that page |
 
-The keyword search tools do not accept a country filter. Country and category inputs are intended for marketplace and buyer-preview modes. Unsupported input is rejected rather than silently ignored.
+The keyword search tools do not accept a country filter. Country is accepted by classifieds and buyer-preview. Category is accepted only by buyer-preview: the public listings endpoint no longer filters by category, so `classifieds` rejects it rather than ignoring it. Unsupported input is rejected rather than silently ignored.
+
+The MCP endpoint allows 240 calls an hour per address and returns at most 10 rows per call, so these tools never ask for more.
 
 TGDen-backed tools depend on the availability and coverage of the public TGDen service. The direct channel-preview exporter is independent of that catalog. No Apify service is called by this bundle.
 

@@ -7,7 +7,7 @@ class FreeToolsContract(unittest.TestCase):
     def test_bot_result_links_to_the_real_search_page_and_keeps_languages(self):
         from urllib.parse import parse_qs, urlsplit
         payload={'items':[{'entity_type':'bot','username':'BotFather','title':'BotFather','language':['en'],'is_private':False}]}
-        result=run_tool('bots',query='botfather',fetch_json=lambda u:payload)
+        result=run_tool('bots',query='botfather',fetch_mcp=lambda n,a:payload)
         item=result['items'][0]
         self.assertEqual(item['language'],['en'])
         link=urlsplit(item['catalog_url'])
@@ -17,25 +17,25 @@ class FreeToolsContract(unittest.TestCase):
 
     def test_group_search_is_keyless_and_drops_raw_private_fields(self):
         calls=[]
-        def fetch(url):
-            calls.append(url)
+        def fetch(n,a):
+            calls.append((n,a))
             return {'items':[
                 {'entity_type':'chat','username':'Python_ru','title':'Python RU','is_private':False,'members_count':100,'raw':{'access_hash':'do-not-export'},'invite_hash':'do-not-export'},
                 {'entity_type':'chat','username':'private_group','title':'Private','is_private':True},
             ],'total':2}
-        result=run_tool('groups',query='python',limit=10,fetch_json=fetch)
+        result=run_tool('groups',query='python',limit=10,fetch_mcp=fetch)
         self.assertEqual(len(result['items']),1)
         self.assertEqual(result['items'][0]['username'],'python_ru')
         self.assertEqual(result['items'][0]['telegram_url'],'https://t.me/python_ru')
-        self.assertIn('https://tgden.com/api/v1/search?',calls[0])
-        self.assertIn('type=chat',calls[0])
+        self.assertEqual(calls,[('search_telegram',{'query':'python','type':'chat','limit':10})])
+        self.assertEqual(result['source_url'],'https://tgden.com/api/mcp')
         self.assertNotIn('do-not-export',str(result))
-        self.assertNotIn('partner',calls[0])
+        self.assertNotIn('partner',str(calls))
 
     def test_source_failure_is_not_successful_empty_dataset(self):
-        def fail(url): raise OSError('network failure')
+        def fail(n,a): raise OSError('network failure')
         with self.assertRaises(Exception):
-            run_tool('groups',query='python',fetch_json=fail)
+            run_tool('groups',query='python',fetch_mcp=fail)
 
     def test_buyer_preview_obeys_existing_public_limit(self):
         calls=[]

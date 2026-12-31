@@ -15,15 +15,14 @@ class PublicToolTests(unittest.TestCase):
     def test_each_catalog_mode_selects_its_kind_and_bounded_rows(self):
         for mode, kind in [('groups', 'chat'), ('channels', 'channel'), ('bots', 'bot')]:
             calls = []
-            def fetch(url):
-                calls.append(url)
+            def fetch(tool_name, arguments):
+                calls.append((tool_name, arguments))
                 return {'items': [{'username': 'Public_Name', 'entity_type': kind, 'title': 'Title',
                                    'verified': True, 'categories': ['tech', {'secret': 'hidden'}],
                                    'raw': {'secret': 'hidden'}, 'sender_id': 'hidden'}] * 3, 'total': 100}
             with self.subTest(mode=mode):
-                result = run_tool(mode, query='python', limit=2, fetch_json=fetch)
-                self.assertEqual(len(calls), 1)
-                self.assertEqual(parse_qs(urlsplit(calls[0]).query)['type'], [kind])
+                result = run_tool(mode, query='python', limit=2, fetch_mcp=fetch)
+                self.assertEqual(calls, [('search_telegram', {'query': 'python', 'type': kind, 'limit': 2})])
                 self.assertEqual(result['count'], 2)
                 self.assertEqual(result['source_total'], 100)
                 self.assertEqual(result['items'][0]['categories'], ['tech'])
@@ -34,7 +33,7 @@ class PublicToolTests(unittest.TestCase):
                 self.assertTrue(result['items'][0]['verified'])
 
     def test_bot_catalog_link_uses_existing_filtered_bot_directory(self):
-        result = run_tool('bots', query='moderation', fetch_json=lambda url: {'items': [
+        result = run_tool('bots', query='moderation', fetch_mcp=lambda tool_name, arguments: {'items': [
             {'username': 'SomeBot', 'entity_type': 'bot', 'title': 'Some Bot'}]})
         item = result['items'][0]
         self.assertEqual(item['telegram_url'], 'https://t.me/somebot')
@@ -42,7 +41,7 @@ class PublicToolTests(unittest.TestCase):
         self.assertNotIn('/en/bot/', item['catalog_url'])
 
     def test_language_array_is_retained_with_only_string_values(self):
-        result = run_tool('groups', query='python', fetch_json=lambda url: {'items': [
+        result = run_tool('groups', query='python', fetch_mcp=lambda tool_name, arguments: {'items': [
             {'username': 'somegroup', 'entity_type': 'chat', 'language': ['en', 'ru', {'secret': 'hidden'}, 7]}]})
         self.assertEqual(result['items'][0]['language'], ['en', 'ru'])
         self.assertNotIn('hidden', str(result))
@@ -55,60 +54,65 @@ class PublicToolTests(unittest.TestCase):
                 {'entity_type': 'chat', 'title': 'Private'},
                 {'username': 'wrong_kind', 'entity_type': 'channel'},
                 {'username': 'https://bad.example', 'entity_type': 'chat'}]
-        result = run_tool('groups', query='test', fetch_json=lambda url: {'items': rows})
+        result = run_tool('groups', query='test', fetch_mcp=lambda tool_name, arguments: {'items': rows})
         self.assertEqual([item['username'] for item in result['items']], ['public_name'])
 
     def test_lookup_exact_only_deduplicates_and_reports_catalog_absence(self):
         calls = []
-        def fetch(url):
-            calls.append(url)
-            name = parse_qs(urlsplit(url).query)['q'][0]
+        def fetch(tool_name, arguments):
+            calls.append(arguments)
+            self.assertEqual(tool_name, 'search_telegram')
             return {'items': [
                 {'username': 'telegram', 'entity_type': 'channel', 'title': 'Telegram'},
-                {'username': name + '_fan', 'entity_type': 'chat'},
+                {'username': arguments['query'] + '_fan', 'entity_type': 'chat'},
             ], 'total': 2}
-        result = run_tool('lookup', username='@Telegram,https://t.me/s/telegram,missing_name', fetch_json=fetch)
+        result = run_tool('lookup', username='@Telegram,https://t.me/s/telegram,missing_name', fetch_mcp=fetch)
         self.assertEqual(len(calls), 2)
-        self.assertTrue(all(parse_qs(urlsplit(url).query)['type'] == ['all'] for url in calls))
+        self.assertTrue(all(call['type'] == 'all' and call['limit'] == 10 for call in calls))
         self.assertEqual([i['lookup_status'] for i in result['items']], ['catalog_match', 'not_found'])
         self.assertEqual(result['items'][1]['username'], 'missing_name')
         self.assertIn('not a claim about Telegram', result['scope'])
 
     def test_lookup_rejects_more_than_ten_or_a_too_small_limit_before_fetch(self):
-        fetch = lambda url: self.fail('Invalid input must not fetch')
+        fetch = lambda tool_name, arguments: self.fail('Invalid input must not fetch')
         with self.assertRaises(ValueError):
-            run_tool('lookup', username=','.join('handle_%s' % i for i in range(11)), fetch_json=fetch)
+            run_tool('lookup', username=','.join('handle_%s' % i for i in range(11)), fetch_mcp=fetch)
         with self.assertRaises(ValueError):
-            run_tool('lookup', username='hello,world', limit=1, fetch_json=fetch)
+            run_tool('lookup', username='hello,world', limit=1, fetch_mcp=fetch)
 
     def test_lookup_failure_is_never_not_found(self):
         for response in ({}, {'items': None}, {'items': ['bad']}, {'items': [{'username': 'telegram'}]}, {'items': [{'entity_type': {}, 'username': 'telegram'}]}, {'error': 'rate limited'}):
             with self.subTest(response=response), self.assertRaises(SourceError):
-                run_tool('lookup', username='telegram', fetch_json=lambda url: response)
+                run_tool('lookup', username='telegram', fetch_mcp=lambda tool_name, arguments: response)
         with self.assertRaises(SourceError):
-            run_tool('lookup', username='telegram', fetch_json=lambda url: (_ for _ in ()).throw(OSError()))
+            run_tool('lookup', username='telegram', fetch_mcp=lambda tool_name, arguments: (_ for _ in ()).throw(OSError()))
 
     def test_classifieds_projects_listing_fields_and_builds_valid_source_link(self):
         calls = []
-        def fetch(url):
-            calls.append(url)
+        def fetch(tool_name, arguments):
+            calls.append((tool_name, arguments))
             return {'items': [{'id': 'abc-123', 'country': 'th', 'type': 'rent', 'direction': 'offer',
                     'title': '=formula', 'category': 'real-estate', 'price_amount': 12000,
                     'price_currency': 'THB', 'location': 'Bangkok', 'lang': 'en', 'suspicious': False,
                     'source_chat_username': 'Rental_Chat', 'source_msg_id': 123,
                     'seller_since_year': 'hidden', 'photos': ['hidden'], 'author': 'hidden',
                     'sender_id': 'hidden', 'raw': 'hidden'}], 'total': 12, 'next_cursor': 'hidden'}
-        result = run_tool('classifieds', country='TH', category='real-estate', limit=3, fetch_json=fetch)
+        result = run_tool('classifieds', country='TH', limit=3, fetch_mcp=fetch)
         item = result['items'][0]
         self.assertEqual(item['price_amount'], 12000)
         self.assertEqual(item['title'], '=formula')
         self.assertEqual(item['source_message_url'], 'https://t.me/rental_chat/123')
         self.assertTrue(item['market_url'].startswith('https://tgden.com/en/market/abc-123?'))
         self.assertNotIn('hidden', str(result))
-        self.assertEqual(parse_qs(urlsplit(calls[0]).query), {'limit': ['3'], 'country': ['th'], 'category': ['real-estate']})
+        self.assertEqual(calls, [('market_listings', {'limit': 3, 'country': 'th'})])
+        self.assertEqual(result['source_total'], 12)
+
+    def test_classifieds_refuses_category_because_the_endpoint_no_longer_takes_it(self):
+        with self.assertRaisesRegex(ValueError, 'does not accept category'):
+            run_tool('classifieds', country='th', category='real-estate', fetch_mcp=lambda tool_name, arguments: self.fail('must not fetch'))
 
     def test_malicious_listing_urls_are_not_exported(self):
-        result = run_tool('classifieds', fetch_json=lambda url: {'items': [
+        result = run_tool('classifieds', fetch_mcp=lambda tool_name, arguments: {'items': [
             {'id': '../evil', 'source_chat_username': 'https://evil.example', 'source_msg_id': 10},
             {'id': 12, 'source_chat_username': 'public_chat', 'source_msg_id': '4/../../evil'},
         ]})
@@ -148,8 +152,8 @@ class PublicToolTests(unittest.TestCase):
         # kind=channel has returned 0 for every query since. What the index holds is the
         # listings published on TGDen's own Telegram storefronts (kind=chat).
         calls = []
-        def fetch(url):
-            calls.append(url)
+        def fetch(tool_name, arguments):
+            calls.append((tool_name, arguments))
             return {'items': [
                 {'channel_username': '-1004386793535', 'telegram_msg_id': 7, 'snippet': 'Sale - mouse pad · sale · goods'},
                 {'channel_username': 'OTC_Thailand', 'telegram_msg_id': 8,
@@ -161,11 +165,12 @@ class PublicToolTests(unittest.TestCase):
                  'raw': 'hidden', 'sender_id': 'hidden'},
                 {'channel_username': 'OTC_UAE', 'telegram_msg_id': 124, 'snippet': 'Rent - 1BR in Dubai Marina · rent · apartment'},
             ], 'total': 5}
-        result = run_tool('post-search', query='studio', limit=2, fetch_json=fetch)
-        params = parse_qs(urlsplit(calls[0]).query)
-        self.assertEqual(params['kind'], ['chat'])
-        self.assertNotIn('min_views', params)
-        self.assertGreater(int(params['limit'][0]), 2, 'filter before the cut: ask for more than the limit')
+        result = run_tool('post-search', query='studio', limit=2, fetch_mcp=fetch)
+        tool_name, arguments = calls[0]
+        self.assertEqual(tool_name, 'search_posts')
+        self.assertEqual(arguments['query'], 'studio')
+        self.assertGreater(arguments['limit'], 2, 'filter before the cut: ask for more than the limit')
+        self.assertLessEqual(arguments['limit'], 10, 'the public endpoint returns at most ten rows')
         self.assertEqual([i['telegram_msg_id'] for i in result['items']], [123, 124])
         self.assertEqual(result['items'][0]['tme_url'], 'https://t.me/otc_thailand/123')
         for bad in ('USDT', 'evil', 'hidden', '-1004386793535'):
@@ -179,17 +184,22 @@ class PublicToolTests(unittest.TestCase):
         for tool in ('groups', 'channels', 'bots', 'classifieds', 'post-search'):
             kwargs = {'query': 'example'} if tool != 'classifieds' else {}
             with self.subTest(tool=tool):
-                result = run_tool(tool, fetch_json=lambda url: {'items': [], 'total': 0}, **kwargs)
+                result = run_tool(tool, fetch_mcp=lambda tool_name, arguments: {'items': [], 'total': 0}, **kwargs)
                 self.assertEqual(result['count'], 0)
                 with self.assertRaises(SourceError):
-                    run_tool(tool, fetch_json=lambda url: {'error': 'unavailable'}, **kwargs)
+                    run_tool(tool, fetch_mcp=lambda tool_name, arguments: {'error': 'unavailable'}, **kwargs)
 
     def test_validation_rejects_unsupported_or_unbounded_inputs_without_network(self):
         cases = [('missing', {}), ('groups', {}), ('groups', {'query': 'x' * 201}),
                  ('groups', {'query': 'python', 'country': 'vn'}),
-                 ('groups', {'query': 'x', 'limit': 51}), ('groups', {'query': 'x', 'limit': True}),
+                 ('groups', {'query': 'x', 'limit': 51}), ('groups', {'query': 'x', 'limit': 11}),
+                 ('groups', {'query': 'x', 'limit': True}),
+                 ('channels', {'query': 'x', 'limit': 11}), ('bots', {'query': 'x', 'limit': 11}),
+                 ('post-search', {'query': 'x', 'limit': 11}), ('classifieds', {'limit': 11}),
                  ('groups', {'query': 'x', 'days': 8}), ('groups', {'query': 'x', 'username': 'abc'}),
+                 ('groups', {'query': 'x', 'category': 'real-estate'}),
                  ('classifieds', {'query': 'rent'}), ('classifieds', {'country': '../'}),
+                 ('classifieds', {'country': 'th', 'category': 'real-estate'}),
                  ('buyer-preview', {}), ('buyer-preview', {'query': 'x', 'limit': 11}),
                  ('buyer-preview', {'country': 'vn', 'days': 31}),
                  ('buyer-preview', {'country': 'vn', 'category': 'x&raw=1'}),
@@ -197,7 +207,8 @@ class PublicToolTests(unittest.TestCase):
                  ('lookup', {'query': 'telegram'}), ('lookup', {'username': 'abc,,def'})]
         for mode, kwargs in cases:
             with self.subTest(mode=mode, kwargs=kwargs), self.assertRaises(ValueError):
-                run_tool(mode, fetch_json=lambda url: self.fail('must not fetch'), fetch_text=lambda url: self.fail('must not fetch'), **kwargs)
+                run_tool(mode, fetch_json=lambda url: self.fail('must not fetch'), fetch_text=lambda url: self.fail('must not fetch'),
+                         fetch_mcp=lambda tool_name, arguments: self.fail('must not fetch'), **kwargs)
 
     def test_username_url_boundary(self):
         for value in ('@Telegram', 'telegram', 'https://t.me/Telegram/', 'https://t.me/s/Telegram'):

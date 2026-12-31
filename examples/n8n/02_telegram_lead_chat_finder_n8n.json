@@ -11,25 +11,12 @@
     },
     {
       "parameters": {
-        "method": "GET",
-        "url": "https://tgden.com/api/catalog",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "q",
-              "value": "python"
-            },
-            {
-              "name": "type",
-              "value": "chat"
-            },
-            {
-              "name": "limit",
-              "value": "20"
-            }
-          ]
-        },
+        "method": "POST",
+        "url": "https://tgden.com/api/mcp",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"search_telegram\",\n    \"arguments\": {\n      \"query\": \"python\",\n      \"type\": \"chat\",\n      \"limit\": 10\n    }\n  }\n}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -39,7 +26,7 @@
             },
             {
               "name": "Accept",
-              "value": "application/json"
+              "value": "application/json, text/event-stream"
             }
           ]
         },
@@ -55,7 +42,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const payload = $input.first().json;\nconst items = Array.isArray(payload.items) ? payload.items : [];\n\nreturn items.map((item) => {\n  const kind = item.entity_type || 'chat';\n  const handle = item.username || '';\n  const urlPath = kind === 'channel' ? 'channel' : kind === 'bot' ? 'bot' : 'chat';\n  return {\n    json: {\n      entity_type: kind,\n      title: item.title || '',\n      username: handle,\n      members_count: item.members_count ?? item.subscribers_count ?? 0,\n      categories: Array.isArray(item.categories) ? item.categories.join(', ') : '',\n      tg_url: handle ? `https://t.me/${handle}` : '',\n      tgden_url: handle ? `https://tgden.com/en/${urlPath}/${handle}` : '',\n      summary: (item.description_ai_summary || item.description || '').slice(0, 220),\n    },\n  };\n});"
+        "jsCode": "const payload = $input.first().json;\nconst found = payload.result && payload.result.structuredContent;\nconst items = found && Array.isArray(found.items) ? found.items : [];\n\nreturn items.map((item) => {\n  const kind = item.entity_type || 'chat';\n  const handle = item.username || '';\n  const urlPath = kind === 'channel' ? 'channel' : kind === 'bot' ? 'bot' : 'chat';\n  return {\n    json: {\n      entity_type: kind,\n      title: item.title || '',\n      username: handle,\n      members_count: item.members_count ?? item.subscribers_count ?? 0,\n      categories: Array.isArray(item.categories) ? item.categories.join(', ') : '',\n      tg_url: handle ? `https://t.me/${handle}` : '',\n      tgden_url: handle ? `https://tgden.com/en/${urlPath}/${handle}` : '',\n      summary: (item.description_ai_summary || item.description || '').slice(0, 220),\n    },\n  };\n});"
       },
       "id": "b1b2c3d4-0002-4000-8000-000000000003",
       "name": "Normalize Catalog Rows",
@@ -65,7 +52,7 @@
     },
     {
       "parameters": {
-        "content": "## TGDen Free Telegram Search\nNo API key and no personal Telegram account needed.\n\n- Change `q` and `type` (`chat`, `channel`, `bot`, or `all`) in **Search TGDen Catalog**.\n- Connect **Normalize Catalog Rows** to Google Sheets, Airtable, or Slack.\n- Live buyer leads: https://tgden.com/en/leads\n- Hosted MCP server: `https://tgden.com/api/mcp`",
+        "content": "## TGDen Free Telegram Search\nNo API key and no personal Telegram account needed.\n\n- Change `query` and `type` (`chat`, `channel`, `bot`, or `all`) in the JSON body of **Search TGDen Catalog**. The limit is at most 10.\n- Connect **Normalize Catalog Rows** to Google Sheets, Airtable, or Slack.\n- Live buyer leads: https://tgden.com/en/leads\n- Hosted MCP server: `https://tgden.com/api/mcp`",
         "height": 220,
         "width": 360
       },
@@ -106,6 +93,6 @@
   },
   "meta": {
     "templateCredsSetupCompleted": true,
-    "description": "Search 2.68M+ Telegram channels, 757k+ public chats, and 228k+ bots using TGDen's free keyless API. Export clean rows to Google Sheets, Airtable, or Slack."
+    "description": "Search 2.6M+ Telegram channels, 840k+ group chats, and 250k+ bots using TGDen's free keyless MCP endpoint. Export clean rows to Google Sheets, Airtable, or Slack."
   }
 }

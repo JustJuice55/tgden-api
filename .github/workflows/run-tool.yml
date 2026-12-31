@@ -29,11 +29,11 @@ on:
         type: string
         default: ''
       category:
-        description: 'Category slug for classifieds/buyer-preview, e.g. real-estate'
+        description: 'Category slug for buyer-preview only, e.g. real-estate'
         type: string
         default: ''
       limit:
-        description: '1–50; lookup/buyer-preview max 10; channel-posts max 20'
+        description: '1–10; channel-posts max 20'
         type: string
         default: '10'
       days:
