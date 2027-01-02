@@ -1,0 +1,15 @@
+{
+  "name": "tgden",
+  "description": "TGDen: search public Telegram from Claude",
+  "owner": {
+    "name": "TGDen",
+    "email": "hello@tgden.com"
+  },
+  "plugins": [
+    {
+      "name": "tgden",
+      "source": "./",
+      "description": "Find public Telegram channels, group chats and bots, check whether a chat is alive, and see what people are asking for by country and topic."
+    }
+  ]
+}

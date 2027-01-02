@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.JustJuice55/telegram-catalog",
   "title": "tgden — Telegram catalog & search",
-  "description": "Search 2.6M+ Telegram channels, 840k+ chats, 250k+ bots, and what chats ask for. No key, no install.",
-  "version": "1.4.0",
+  "description": "Search 2.7M+ Telegram channels, 880k+ chats, 255k+ bots, and what chats ask for. No key, no install.",
+  "version": "1.5.0",
   "repository": {
     "url": "https://github.com/JustJuice55/tgden-api",
     "source": "github"

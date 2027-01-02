@@ -15,6 +15,9 @@ Each answer is one HTTPS request with `curl` or your web-fetch tool: a JSON POST
 MCP endpoint for keyword search, plain GET requests for the demand index and the buyer preview.
 Nothing to install, no account, no key, nothing to configure.
 
+If tools named `search_telegram`, `telegram_demand` and `check_telegram_chat` are already connected
+in this session, call them directly: they are the same endpoint and take the same arguments.
+
 ### Groups, channels, bots by keyword
 
 ```bash

@@ -54,7 +54,7 @@ These are free public-data tools with explicit limits. Catalog search is keyword
 
 ## Public catalog API and hosted MCP
 
-**A live index of what exists *on* Telegram: 2.6M+ channels, 840k+ group chats, 250k+ bots,
+**A live index of what exists *on* Telegram: 2.7M+ channels, 880k+ group chats, 255k+ bots,
 plus live marketplace listings and a weekly count of what people ask for.**
 
 - **MCP endpoint** — `https://tgden.com/api/mcp`. No Telegram account, no install, no API key.
@@ -80,12 +80,11 @@ below, published as a dataset.
 
 ## Why another Telegram MCP server?
 
-Every other Telegram MCP server connects to **your** Telegram account — you hand it an API
+Most Telegram MCP servers connect to **your** Telegram account — you hand it an API
 hash, a phone number or a bot token, and it reads *your* dialogs, sends *your* messages,
 manages *your* groups. Useful, but it can only ever see what you already have access to.
 
-This one is the opposite. It's a **public catalog**, so it answers the question none of the
-others can:
+This one is the opposite. It's a **public catalog**, so it answers a different question:
 
 > *"What Telegram channels and groups exist about X, and which are worth joining?"*
 
@@ -93,7 +92,7 @@ others can:
 | -------------------------- | --------------------------------- | ------------------------------------- |
 | Credentials required       | API ID/hash, phone or bot token   | **none**                              |
 | Install                    | local process (Python/Go/Node)    | **none — a hosted HTTP URL**          |
-| Can see                    | chats you already joined          | **3.6M+ public entities you haven't** |
+| Can see                    | chats you already joined          | **3.8M+ public entities you haven't** |
 | Answers *"what exists?"*   | no                                | **yes**                               |
 | Can act on your account    | yes                               | no — **read-only by design**          |
 
@@ -103,11 +102,26 @@ Because it never touches an account, there's nothing to leak and nothing to get 
 
 ## Quick start
 
-**Claude Code**
+**Claude Code** — as a plugin, which brings the tools and the `telegram-search` skill together:
+
+```
+/plugin install tgden --marketplace JustJuice55/tgden-api
+```
+
+or the tools alone:
 
 ```bash
 claude mcp add --transport http tgden https://tgden.com/api/mcp
 ```
+
+**Gemini CLI** — as an extension:
+
+```bash
+gemini extensions install https://github.com/JustJuice55/tgden-api
+```
+
+**Anything that reads [Agent Plugins](https://agent-plugins.org)** — this repository is one:
+`plugin.json`, `mcp.json` and `skills/` are at the root.
 
 Listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as
 `io.github.JustJuice55/telegram-catalog` — clients that browse the registry find it under
@@ -141,7 +155,7 @@ curl -s https://tgden.com/api/mcp \
 | Tool | What it answers |
 | ---- | --------------- |
 | `search_telegram` | Full-text search across channels, group chats and bots — with subscriber/member counts, categories and languages. |
-| `best_channels_by_category` | *"Best Telegram channels for crypto / AI / news / gaming…"* — ranked by subscribers; channels that stopped posting are skipped. |
+| `channels_by_topic` | *"The largest Telegram channels about design / AI / news / gaming…"*, in one language if you ask — ordered by subscribers; channels that stopped posting are skipped. Earlier name: `best_channels_by_category`, still accepted. |
 | `channel_stats` | Everything known about one channel, by `@username`. |
 | `search_posts` | Full-text search over listings on tgden's public Telegram storefronts (TH·AE·TR·VN·US·RU) — what people offer and seek, with price, place and date. Channel posts are not indexed: use `search_telegram` for channels. |
 | `market_listings` | Real classified listings (rent, sale, services, jobs) parsed from regional Telegram groups across 🇦🇪 🇹🇷 🇹🇭 🇻🇳 🇺🇸. |

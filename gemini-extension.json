@@ -1,0 +1,11 @@
+{
+  "name": "tgden",
+  "version": "1.5.0",
+  "description": "Find public Telegram channels, group chats and bots, check whether a chat is alive, and see what people are asking for by country and topic.",
+  "mcpServers": {
+    "tgden": {
+      "type": "http",
+      "url": "https://tgden.com/api/mcp"
+    }
+  }
+}

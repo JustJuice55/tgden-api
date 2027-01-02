@@ -1,0 +1,53 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tgden",
+  "version": "1.5.0",
+  "description": "Find public Telegram channels, group chats and bots, check whether a chat is alive, and see what people are asking for by country and topic.",
+  "author": {
+    "name": "TGDen",
+    "email": "hello@tgden.com",
+    "url": "https://tgden.com"
+  },
+  "homepage": "https://tgden.com/en/mcp",
+  "repository": "https://github.com/JustJuice55/tgden-api",
+  "license": "MIT",
+  "keywords": [
+    "telegram",
+    "search",
+    "channels",
+    "group chats",
+    "communities",
+    "research",
+    "classifieds"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "TGDen",
+        "shortDescription": "Find public Telegram chats",
+        "longDescription": "TGDen helps you find your way around public Telegram from a conversation.\n\nWhat you can ask for:\n• Channels, group chats and bots about a subject, in a language or a country, with subscriber counts and links.\n• A check of one group chat before you join it: how many people write there, how much of the talk is advertising, and where the chat is mentioned.\n• What people in public chats are asking for this week, by country and topic, as counts and short quotes with contacts and names removed.\n• Rental, job, vehicle and service listings that were posted publicly in Thailand, the UAE, Turkey, Vietnam, the US and Russia.\n\nIt is made for people who move to a new city, look for a professional community, or research a market.\n\nLimits: TGDen is an independent index of public Telegram. It is not affiliated with, endorsed by or sponsored by Telegram. It reads public channels and public groups only, so it cannot open private chats, read your messages, join chats or send anything. No Telegram account is needed and none is requested. Adult, dating and gambling entries are left out of the answers. Some chats are too quiet or too new to be judged, and the answer then says so.",
+        "developerName": "TGDen",
+        "category": "Productivity",
+        "capabilities": [
+          "Search public channels, chats and bots",
+          "Check a public group chat",
+          "See public requests by country and topic",
+          "Browse public listings"
+        ],
+        "websiteURL": "https://tgden.com/en/mcp",
+        "supportURL": "https://tgden.com/en/support",
+        "privacyPolicyURL": "https://tgden.com/en/privacy",
+        "termsOfServiceURL": "https://tgden.com/en/terms",
+        "defaultPrompt": [
+          "Find large Telegram channels about data science.",
+          "What are people in the UAE asking for in Telegram chats this week?",
+          "Is the Telegram chat @balichat real people or mostly ads?"
+        ],
+        "brandColor": "#2474C6",
+        "brandColorDark": "#6DB0F2",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      }
+    }
+  }
+}
