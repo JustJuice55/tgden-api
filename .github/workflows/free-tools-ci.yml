@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'skills/**'
+      - 'claude-plugin/**'
+      - '.claude-plugin/**'
       - 'pyproject.toml'
       - 'tgden_tools/**'
       - 'tests/**'
@@ -13,6 +15,8 @@ on:
   pull_request:
     paths:
       - 'skills/**'
+      - 'claude-plugin/**'
+      - '.claude-plugin/**'
       - 'pyproject.toml'
       - 'tgden_tools/**'
       - 'tests/**'

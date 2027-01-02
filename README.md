@@ -102,7 +102,7 @@ Because it never touches an account, there's nothing to leak and nothing to get 
 
 ## Quick start
 
-**Claude Code** — as a plugin, which brings the tools and the `telegram-search` skill together:
+**Claude Code** — as a plugin ([`claude-plugin/`](claude-plugin/)), which brings the tools and the `telegram-search` skill together:
 
 ```
 /plugin install tgden --marketplace JustJuice55/tgden-api

@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "tgden",
-      "source": "./",
+      "source": "./claude-plugin",
       "description": "Find public Telegram channels, group chats and bots, check whether a chat is alive, and see what people are asking for by country and topic."
     }
   ]

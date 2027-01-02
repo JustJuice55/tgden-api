@@ -9,8 +9,13 @@
     "url": "https://tgden.com"
   },
   "homepage": "https://tgden.com/en/mcp",
+  "documentationUrl": "https://tgden.com/en/mcp",
+  "supportUrl": "https://tgden.com/en/support",
+  "privacyPolicyUrl": "https://tgden.com/en/privacy",
+  "termsOfServiceUrl": "https://tgden.com/en/terms",
   "repository": "https://github.com/JustJuice55/tgden-api",
   "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
   "keywords": [
     "telegram",
     "search",
