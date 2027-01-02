@@ -307,8 +307,8 @@ which is most of the point of exposing it over MCP.
 *Census 31 December 2026. The MCP server reports these totals **live**, so what your agent sees is
 current — not whatever was true when this file was written.*
 
-Public data only: channels, groups and bots that are already publicly listed or linked.
-No private groups, no archives from closed communities, no personal data.
+Channels, groups and bots that are open or already linked publicly. No private conversations.
+Phone numbers, emails, links and @usernames in quoted requests are masked by software.
 
 ---
 
