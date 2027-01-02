@@ -1,0 +1,30 @@
+{
+  "name": "tgden",
+  "displayName": "TGDen",
+  "version": "1.5.0",
+  "description": "Find public Telegram channels, group chats and bots, check whether a chat is alive, and see what people are asking for by country and topic.",
+  "author": {
+    "name": "TGDen",
+    "email": "hello@tgden.com"
+  },
+  "homepage": "https://tgden.com/en/mcp",
+  "repository": "https://github.com/JustJuice55/tgden-api",
+  "license": "MIT",
+  "keywords": [
+    "telegram",
+    "search",
+    "channels",
+    "group chats",
+    "communities",
+    "research",
+    "classifieds"
+  ],
+  "mcpServers": {
+    "tgden": {
+      "type": "http",
+      "url": "https://tgden.com/api/mcp"
+    }
+  },
+  "logo": "assets/logo.png",
+  "skills": "./skills/"
+}
