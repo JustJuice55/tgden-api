@@ -60,6 +60,7 @@ plus live marketplace listings and a weekly count of what people ask for.**
 - **MCP endpoint** — `https://tgden.com/api/mcp`. No Telegram account, no install, no API key.
 - **REST search of the catalog and of buyer requests** — needs a free key: 10 requests a day on the free plan. Get one from [@tgden_bot](https://t.me/tgden_bot?start=api); docs are at [tgden.com/en/api-docs](https://tgden.com/en/api-docs). Call it from your own server, not from a browser page.
 - **Autocomplete** — `https://tgden.com/api/suggest` is the one endpoint here with CORS open, so a browser page can call it directly.
+- **Browser extension** — the same search from the toolbar, the address bar or a right click: source in [`browser-extension/`](browser-extension/).
 - **Live buyer leads (no personal TG account required)** — [tgden.com/en/leads](https://tgden.com/en/leads)
 - **Weekly Demand Index (CC BY 4.0)** — [tgden.com/en/trends/week](https://tgden.com/en/trends/week) · JSON: `https://tgden.com/demand-index.json`
 - **n8n automation templates** — [examples/n8n/](examples/n8n/) (demand radar + chat/channel finder)
@@ -101,6 +102,9 @@ Because it never touches an account, there's nothing to leak and nothing to get 
 ---
 
 ## Quick start
+
+**Claude** (web, desktop, mobile) — tgden is in the Claude directory:
+[claude.ai/directory/tgden](https://claude.ai/directory/tgden) → Connect. No key, no sign-in.
 
 **Claude Code** — as a plugin ([`claude-plugin/`](claude-plugin/)), which brings the tools and the `telegram-search` skill together:
 

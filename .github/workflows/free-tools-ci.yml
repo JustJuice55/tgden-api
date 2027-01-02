@@ -12,6 +12,7 @@ on:
       - 'scripts/**'
       - '.github/workflows/free-tools-ci.yml'
       - '.github/workflows/run-tool.yml'
+      - 'browser-extension/**'
   pull_request:
     paths:
       - 'skills/**'
@@ -23,6 +24,7 @@ on:
       - 'scripts/**'
       - '.github/workflows/free-tools-ci.yml'
       - '.github/workflows/run-tool.yml'
+      - 'browser-extension/**'
 
 permissions:
   contents: read
@@ -44,6 +46,10 @@ jobs:
         run: python3 scripts/build_zipapp.py
       - name: Smoke test standalone CLI
         run: python3 dist/tgden-tools.pyz --help
+      - name: Test and pack the browser extension
+        run: |
+          node --test browser-extension/tests/extension.test.cjs
+          python3 browser-extension/build.py
       - name: Install as a package and smoke test the tgden command
         run: |
           python3 -m venv /tmp/venv

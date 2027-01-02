@@ -1,0 +1,47 @@
+{
+  "lang": {
+    "message": "en"
+  },
+  "name": {
+    "message": "TGDen: Telegram search for channels, groups and bots"
+  },
+  "summary": {
+    "message": "Find public Telegram channels and group chats by topic, city or name. Free, no sign-in, no Telegram account needed."
+  },
+  "action": {
+    "message": "Search Telegram"
+  },
+  "placeholder": {
+    "message": "A city, a job, a hobby"
+  },
+  "hint": {
+    "message": "Two or three words work best."
+  },
+  "examples": {
+    "message": "remote jobs|Bali rent|crypto news|English practice"
+  },
+  "busy": {
+    "message": "Searching…"
+  },
+  "empty": {
+    "message": "Nothing found. Try fewer words, or the language people in that chat speak."
+  },
+  "fail": {
+    "message": "The search did not answer. Try again in a minute."
+  },
+  "chats": {
+    "message": "Group chats"
+  },
+  "channels": {
+    "message": "Channels"
+  },
+  "all": {
+    "message": "All results on TGDen"
+  },
+  "here": {
+    "message": "Look up $1 from this page"
+  },
+  "menu": {
+    "message": "Search Telegram for “$1”"
+  }
+}
